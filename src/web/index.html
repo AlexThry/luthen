@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luthen — messagerie chiffrée P2P</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header id="topbar">
+      <div class="brand">🔐 Luthen</div>
+      <div id="self" class="self">connexion…</div>
+      <div id="status" class="status off">hors ligne</div>
+    </header>
+
+    <main>
+      <aside id="sidebar">
+        <h2>Pairs en ligne</h2>
+        <ul id="peers"></ul>
+        <p class="hint">Les pairs apparaissent via mDNS / DHT.</p>
+      </aside>
+
+      <section id="chat">
+        <div id="chat-header">
+          <span id="active-peer">Sélectionne un pair</span>
+        </div>
+        <div id="messages"></div>
+        <form id="composer">
+          <input id="input" type="text" placeholder="Message chiffré…" autocomplete="off" disabled />
+          <button id="send" type="submit" disabled>Envoyer</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+# Environnement de test multi-conteneurs Luthen.
+#
+#   docker compose up --build              -> bootstrap + alice + bob + carol
+#   ouvrir http://localhost:8081 / 8082 / 8083
+#   docker compose --profile test run --rm tester   -> test e2e automatisé
+#
+# Tous les nœuds partagent le réseau bridge "luthen" : la découverte mDNS
+# (multicast) fonctionne entre conteneurs, doublée d'un nœud bootstrap DHT.
+
+x-node: &node
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  restart: unless-stopped
+  networks: [luthen]
+
+services:
+  # Nœud d'amorçage : peerId déterministe (graine 0x01*32) -> multiaddr fixe.
+  # Seul nœud en mode SERVEUR DHT (les autres sont clients, cf. avis sécurité).
+  bootstrap:
+    <<: *node
+    environment:
+      NODE_NAME: bootstrap
+      WEB_PORT: "3000"
+      P2P_PORT: "4001"
+      DHT_SERVER: "true"
+      IDENTITY_SEED: "0101010101010101010101010101010101010101010101010101010101010101"
+
+  alice:
+    <<: *node
+    environment:
+      NODE_NAME: alice
+      WEB_PORT: "3000"
+      P2P_PORT: "4001"
+      BOOTSTRAP: "/dns4/bootstrap/tcp/4001/p2p/12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    ports: ["8081:3000"]
+    depends_on: [bootstrap]
+
+  bob:
+    <<: *node
+    environment:
+      NODE_NAME: bob
+      WEB_PORT: "3000"
+      P2P_PORT: "4001"
+      BOOTSTRAP: "/dns4/bootstrap/tcp/4001/p2p/12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    ports: ["8082:3000"]
+    depends_on: [bootstrap]
+
+  carol:
+    <<: *node
+    environment:
+      NODE_NAME: carol
+      WEB_PORT: "3000"
+      P2P_PORT: "4001"
+      BOOTSTRAP: "/dns4/bootstrap/tcp/4001/p2p/12D3KooWK99VoVxNE7XzyBwXEzW7xhK7Gpv85r9F3V3fyKSUKPH5"
+    ports: ["8083:3000"]
+    depends_on: [bootstrap]
+
+  # Test e2e : utilise l'étage "build" (tsx + sources présents).
+  tester:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: build
+    command: ["npm", "run", "test:e2e"]
+    environment:
+      LUTHEN_TARGETS: "ws://alice:3000,ws://bob:3000,ws://carol:3000"
+    depends_on: [alice, bob, carol]
+    networks: [luthen]
+    profiles: [test]
+
+networks:
+  luthen:
+    driver: bridge
